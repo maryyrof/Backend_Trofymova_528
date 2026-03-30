@@ -2,32 +2,29 @@
 // TODO 1: PREPARING ENVIRONMENT
 session_start();
 
-// Функція для отримання коментарів
-function getComments($filename) {
-    $comments = [];
-    if (file_exists($filename)) {
-        $fileStream = fopen($filename, "r");
-        while (!feof($fileStream)) {
-            $jsonString = fgets($fileStream);
-            if (empty($jsonString)) break;
-            $array = json_decode($jsonString, true);
-            if (!empty($array)) {
-                $comments[] = $array;
-            }
-        }
-        fclose($fileStream);
-    }
-    return $comments;
+// Підключення до конфігурації БД
+$aConfig = require_once 'config.php';
+
+// Підключення до БД
+function getDbConnection($config) {
+    return mysqli_connect($config['host'], $config['user'], $config['pass'], $config['name']);
+}
+
+// Функція для отримання коментарів з БД (замість CSV)
+function getCommentsFromDb($db) {
+    $query = 'SELECT * FROM comments ORDER BY date DESC';
+    $dbResponse = mysqli_query($db, $query);
+    return mysqli_fetch_all($dbResponse, MYSQLI_ASSOC);
+}
+
+// Допоміжна функція для безпечного отримання даних
+function getPostValue($key) {
+    return isset($_POST[$key]) ? $_POST[$key] : '';
 }
 
 // TODO 3: CODE by REQUEST METHODS
 $errors = [];
 $success = false;
-
-// Допоміжна функція для безпечного отримання даних (замість ??)
-function getPostValue($key) {
-    return isset($_POST[$key]) ? $_POST[$key] : '';
-}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 1) Validate
@@ -45,31 +42,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = "Текст повідомлення обов'язковий";
     }
 
-    // 2) Working with data source (if valid)
+    // 2) Working with data source (if valid) - ЗАМІНА: файл → БД
     if (empty($errors)) {
-        $data = [
-                'name' => $name,
-                'email' => $email,
-                'text' => $text,
-                'date' => date('Y-m-d H:i:s')
-        ];
+        $db = getDbConnection($aConfig);
 
-        $jsonString = json_encode($data);
-        $fileName = 'comments.csv';
+        // Екранування даних для безпеки (мінімум)
+        $name = mysqli_real_escape_string($db, $name);
+        $email = mysqli_real_escape_string($db, $email);
+        $text = mysqli_real_escape_string($db, $text);
+        $date = date('Y-m-d H:i:s');
 
-        // Запис у файл
-        $fileStream = fopen($fileName, 'a');
-        fwrite($fileStream, $jsonString . "\n");
-        fclose($fileStream);
+        // SQL запит для вставки коментаря
+        $query = "INSERT INTO comments (email, name, text, date) 
+                  VALUES ('$email', '$name', '$text', '$date')";
+
+        mysqli_query($db, $query);
+        mysqli_close($db);
 
         $success = true;
         // Очищення пост-даних
         $_POST = [];
+
+        // Перенаправлення, щоб уникнути повторного відправлення форми
+        header("Location: guestbook.php");
+        exit;
     }
 }
 
-// TODO 4: RENDER
-$comments = getComments('comments.csv');
+//======================================
+// TODO 4: RENDER - отримання коментарів з БД
+//======================================
+$db = getDbConnection($aConfig);
+$comments = getCommentsFromDb($db); // Вже відсортовані по DESC
+mysqli_close($db);
 ?>
 <!DOCTYPE html>
 <html lang="uk">
@@ -128,13 +133,10 @@ $comments = getComments('comments.csv');
                     <?php if (empty($comments)): ?>
                         <p>Коментарів поки немає.</p>
                     <?php else: ?>
-                        <?php
-                        // Виводимо з кінця, щоб нові були зверху
-                        $comments = array_reverse($comments); ?>
                         <?php foreach ($comments as $comment): ?>
                             <div class="border-bottom pb-2 mb-2">
                                 <strong><?= htmlspecialchars($comment['name']) ?></strong>
-                                <small class="text-muted">(<?= htmlspecialchars(isset($comment['date']) ? $comment['date'] : '') ?>)</small><br>
+                                <small class="text-muted">(<?= htmlspecialchars($comment['date']) ?>)</small><br>
                                 <small class="text-muted"><?= htmlspecialchars($comment['email']) ?></small><br>
                                 <p><?= nl2br(htmlspecialchars($comment['text'])) ?></p>
                             </div>

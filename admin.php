@@ -1,44 +1,47 @@
 <?php
-// TODO 1: PREPARING ENVIRONMENT: 1) session 2) functions
+// TODO 1: PREPARING ENVIRONMENT
 session_start();
 
-// TODO 2: ROUTING
+// TODO 2: ROUTING - перевірка авторизації
 if (empty($_SESSION['auth'])) {
-    header('Location: /index.php');
-    die;
+    header('Location: index.php');
+    exit;
 }
 
-// TODO 3: CODE by REQUEST METHODS (ACTIONS) GET, POST, etc. (handle data from request): 1) validate 2) working with data source 3) transforming data
+// TODO 3: CODE by REQUEST METHODS
 
-// TODO 4: RENDER: 1) view (html) 2) data (from php)
 
+// TODO 4: RENDER
 ?>
 
 <!DOCTYPE html>
 <html>
-
 <?php require_once 'sectionHead.php' ?>
-
 <body>
-
 <div class="container">
-
     <!-- navbar menu -->
     <?php require_once 'sectionNavbar.php' ?>
     <br>
 
-    <!-- guestbook section -->
+    <!-- admin section -->
     <div class="card card-primary">
         <div class="card-header bg-warning text-light">
-            Admin
+            Admin Panel
         </div>
         <div class="card-body">
+            <h4>
+                Вітаємо,
+                <?= htmlspecialchars(isset($_SESSION['user_email']) ? $_SESSION['user_email'] : 'Користувач') ?>!
+            </h4>
+            <p>Ви успішно авторизовані. Це захищена сторінка.</p>
 
-            <!-- TODO: render php data   -->
+            <hr>
 
+            <!-- Кнопки навігації -->
+            <a href="guestbook.php" class="btn btn-primary">До гостьової книги</a>
+            <a href="logout.php" class="btn btn-danger">Вийти</a>
         </div>
     </div>
 </div>
-
 </body>
 </html>

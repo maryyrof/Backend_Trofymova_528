@@ -1,13 +1,10 @@
 <?php
-// TODO 1: PREPARING ENVIRONMENT: 1) session 2) functions
+// TODO 1: PREPARING ENVIRONMENT
 session_start();
 
-// TODO 2: ROUTING
-// $_SESSION['auth'] = false;
+// TODO 2: ROUTING - знищуємо сесію та перенаправляємо
 session_destroy();
-header('Location: /');
-die;
+header('Location: login.php');
+exit;
 
-// TODO 3: CODE by REQUEST METHODS (ACTIONS) GET, POST, etc. (handle data from request): 1) validate 2) working with data source 3) transforming data
-
-// TODO 4: RENDER: 1) view (html) 2) data (from php)
+// TODO 3-4: не потрібні для logout
