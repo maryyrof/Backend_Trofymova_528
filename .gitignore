@@ -1,0 +1,17 @@
+# Папка з бібліотеками Composer
+/vendor/
+
+# Файл блокування версій
+composer.lock
+
+# Файл з паролями від БД
+config.php
+
+# Логи та тимчасові файли
+*.log
+tmp/
+cache/
+
+# Системні файли
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+RewriteEngine On
+
+# Якщо файл або папка реально існують — віддаємо їх напряму
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Інакше — перенаправляємо все на index.php
+RewriteRule ^ index.php [QSA,L]

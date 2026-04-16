@@ -1,0 +1,17 @@
+{
+  "name": "hp/back-end_practice2_trofymova",
+  "authors": [
+    {
+      "name": "maryyrof",
+      "email": "m.s.trofymova@student.khai.edu"
+    }
+  ],
+  "require": {
+    "symfony/var-dumper": "^7.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "guestbook\\": ""
+    }
+  }
+}

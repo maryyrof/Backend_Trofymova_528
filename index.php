@@ -1,93 +1,64 @@
 <?php
 
-$items=[];
+session_start();
 
-if(isset($_GET['search'])){
+// Підключення автозавантажувача Composer
+require_once 'vendor/autoload.php';
 
-    $search=$_GET['search'];
+// Підключення контролерів
+require_once 'Controllers/HomeController.php';
+require_once 'Controllers/LoginController.php';
+require_once 'Controllers/RegisterController.php';
+require_once 'Controllers/GuestbookController.php';
 
-    $apiKey="36718ce14a2823ab0d431d39534b3f4cc76300bb";
+/// Отримуємо URI
+$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$uri = explode('/', trim($uri, '/'));
 
-    $data=json_encode([
+// Видаляємо ім'я проекту з початку масиву
+// (щоб роутинг працював у підпапці htdocs)
+$projectFolder = 'BackEnd_Practice2_Trofymova';
+if (isset($uri[0]) && $uri[0] === $projectFolder) {
+    array_shift($uri);  // видаляє перший елемент
+}
 
-        "q"=>$search
+// Простий роутер
+$controllerName = 'HomeController';
 
-    ]);
-
-    $ch=curl_init("https://google.serper.dev/search");
-
-    curl_setopt($ch,CURLOPT_RETURNTRANSFER,true);
-
-    curl_setopt($ch,CURLOPT_POST,true);
-
-    curl_setopt($ch,CURLOPT_HTTPHEADER,[
-
-        "X-API-KEY: $apiKey",
-
-        "Content-Type: application/json"
-
-    ]);
-
-    curl_setopt($ch,CURLOPT_POSTFIELDS,$data);
-
-    $response=curl_exec($ch);
-
-    curl_close($ch);
-
-    $result=json_decode($response,true);
-
-    if(isset($result['organic'])){
-
-        $items=$result['organic'];
-
+// Тепер перевіряємо $uri[0] (бо ми видалили назву проекту)
+if (isset($uri[0]) && !empty($uri[0])) {
+    switch ($uri[0]) {
+        case 'guestbook':
+            $controllerName = 'GuestbookController';
+            break;
+        case 'login':
+            $controllerName = 'LoginController';
+            break;
+        case 'register':
+            $controllerName = 'RegisterController';
+            break;
+        case 'admin':
+            require_once 'admin.php';
+            exit;
+        case 'logout':
+            require_once 'logout.php';
+            exit;
+        case '':
+            $controllerName = 'HomeController';
+            break;
+        default:
+            $controllerName = 'HomeController';
+            break;
     }
-
 }
 
-?>
+// Створюємо та виконуємо контролер
+$controllerClassName = 'guestbook\\Controllers\\' . $controllerName;
 
-<!DOCTYPE html>
-
-<html>
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <title>Practice 2</title>
-
-</head>
-
-<body>
-
-<h2>My Browser</h2>
-
-<form method="GET">
-
-    <label>Search:</label>
-
-    <input type="text" name="search">
-
-    <input type="submit">
-
-</form>
-
-<?php
-
-foreach($items as $item){
-
-    echo "<h3>".$item['title']."</h3>";
-
-    echo "<a href='".$item['link']."'>".$item['link']."</a>";
-
-    echo "<p>".$item['snippet']."</p>";
-
-    echo "<hr>";
-
+if (class_exists($controllerClassName)) {
+    $controller = new $controllerClassName();
+    $controller->execute();
+} else {
+    http_response_code(404);
+    echo "404 - Сторінку не знайдено";
 }
-
-?>
-
-</body>
-
-</html>
